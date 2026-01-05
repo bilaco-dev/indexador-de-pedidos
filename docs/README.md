@@ -1,83 +1,171 @@
-# Documentação Completa - Sistema de Indexação de Pedidos
+# Documentacao - Sistema de Indexacao de Pedidos
 
-Bem-vindo à documentação completa do Sistema de Indexação de Pedidos.
+Documentacao completa do Sistema de Indexacao de Pedidos.
 
-## Índice da Documentação
+## Status do Projeto: MVP Completo
 
-### 📚 Conceitos Fundamentais
-- [Conceitos e Princípios do Sistema](conceitos/01-principios-fundamentais.md)
-- [Modelo de Dados Conceitual](conceitos/02-modelo-de-dados.md)
-- [Fluxo de Trabalho](conceitos/03-fluxo-de-trabalho.md)
+O sistema esta totalmente funcional com:
+- Interface grafica desktop (PyQt6)
+- Executavel standalone para Windows
+- Pesquisas salvas e construtor visual
+- Exportacao para CSV
 
-### 🏗️ Arquitetura
-- [Visão Geral da Arquitetura](arquitetura/01-visao-geral.md)
-- [Camadas do Sistema](arquitetura/02-camadas.md)
-- [Banco de Dados e Schema](arquitetura/03-banco-de-dados.md)
-- [Sistema de Extractors](arquitetura/04-extractors.md)
-- [Full-Text Search (FTS5)](arquitetura/05-fts5.md)
+## Indice da Documentacao
 
-### 📖 Guias de Uso
-- [Instalação](guias/01-instalacao.md)
-- [Primeiros Passos](guias/02-primeiros-passos.md)
-- [Guia do CLI](guias/03-cli.md)
-- [Uso Programático (API Python)](guias/04-api-python.md)
-- [Buscas Avançadas](guias/05-buscas-avancadas.md)
-- [Troubleshooting](guias/06-troubleshooting.md)
+### Guias de Uso
 
-### 🔧 API Reference
-- [Classe Indexador](api/01-indexador.md)
-- [Classe FullTextSearch](api/02-fts-search.md)
-- [Extractors](api/03-extractors.md)
-- [File Scanner](api/04-file-scanner.md)
-- [Models (SQLAlchemy)](api/05-models.md)
+| Guia | Descricao |
+|------|-----------|
+| [Instalacao](guias/01-instalacao.md) | Como instalar e configurar |
+| [Primeiros Passos](guias/02-primeiros-passos.md) | Tutorial inicial |
+| [Guia do CLI](guias/03-cli.md) | Comandos de linha de comando |
+| [Guia da GUI](guias/04-gui.md) | Interface grafica desktop |
 
-### 💡 Exemplos Práticos
-- [Casos de Uso Comuns](exemplos/01-casos-de-uso.md)
-- [Indexação e Busca Básica](exemplos/02-indexacao-basica.md)
-- [Buscas Complexas](exemplos/03-buscas-complexas.md)
-- [Integração com Outros Sistemas](exemplos/04-integracao.md)
-- [Scripts Úteis](exemplos/05-scripts-uteis.md)
+### Conceitos
 
-### 🚀 Desenvolvimento e Contribuição
-- [Guia de Desenvolvimento](guias/07-desenvolvimento.md)
-- [Adicionando Novos Extractors](guias/08-novos-extractors.md)
-- [Testes](guias/09-testes.md)
-- [Roadmap e Futuras Features](guias/10-roadmap.md)
+| Documento | Descricao |
+|-----------|-----------|
+| [Principios Fundamentais](conceitos/01-principios-fundamentais.md) | Filosofia do sistema |
+| [Modelo de Dados](conceitos/02-modelo-de-dados.md) | Estrutura conceitual |
+| [Fluxo de Trabalho](conceitos/03-fluxo-de-trabalho.md) | Como usar o sistema |
 
-## Início Rápido
+### Arquitetura
 
-Se você está começando agora, recomendamos seguir esta ordem:
+| Documento | Descricao |
+|-----------|-----------|
+| [Visao Geral](arquitetura/01-visao-geral.md) | Arquitetura em camadas |
+| [Especificacao Tecnica MVP](especificacao-tecnica-mvp.md) | Detalhes de implementacao |
 
-1. **[Conceitos Fundamentais](conceitos/01-principios-fundamentais.md)** - Entenda a filosofia do sistema
-2. **[Instalação](guias/01-instalacao.md)** - Configure o ambiente
-3. **[Primeiros Passos](guias/02-primeiros-passos.md)** - Crie sua primeira indexação
-4. **[Guia do CLI](guias/03-cli.md)** - Aprenda os comandos principais
+### API Reference
 
-## Perguntas Frequentes
+| Modulo | Descricao |
+|--------|-----------|
+| [Indexador](api/01-indexador.md) | Classe principal de indexacao |
 
-**P: O sistema move ou altera meus arquivos originais?**
-R: Não. O sistema apenas lê e indexa. Nenhuma operação destrutiva é realizada.
+## Inicio Rapido
 
-**P: Posso indexar a mesma pasta múltiplas vezes?**
-R: Sim! Cada indexação é um snapshot independente. Útil para comparar evolução.
+### Usando o Executavel (Recomendado)
 
-**P: Quais formatos de arquivo são suportados?**
-R: PDF, Excel (xlsx/xls), TXT, CSV, JSON, XML, HTML, Markdown. Imagens são catalogadas (sem extração de texto).
+1. Baixe `IndexadorPedidos.exe` da pasta `dist/`
+2. Execute com duplo-clique
+3. Clique em "Nova Indexacao" no menu
+4. Selecione uma pasta com documentos
+5. Aguarde a indexacao
+6. Use o campo de busca para encontrar conteudo
 
-**P: O sistema funciona offline?**
-R: Sim, 100% local. Banco SQLite embutido. A integração com IA (Claude API) é opcional e planejada para fase futura.
+### Usando Python
 
-**P: Como funciona a busca?**
-R: Usa SQLite FTS5 (Full-Text Search), extremamente rápido. Busca em conteúdo completo + nomes + caminhos.
+```bash
+# Instalar
+pip install -r requirements.txt
 
-## Contribuindo
+# GUI
+python gui.py
 
-Encontrou um erro na documentação? Tem uma sugestão?
+# CLI
+python cli.py indexar "C:\Documentos\Pedidos"
+python cli.py buscar "LONA PRETA"
+```
 
-- Abra uma issue no repositório
-- Envie um pull request com melhorias
-- Entre em contato através dos canais oficiais
+## Funcionalidades Implementadas
 
-## Licença
+### Interface Grafica (GUI)
 
-Este projeto está licenciado sob a licença MIT. Veja o arquivo LICENSE para mais detalhes.
+- **Painel de Indexacoes**: Lista todas as pastas indexadas
+- **Pesquisas Salvas**: Guarde queries para reutilizar
+- **Campo de Busca**: Suporta AND, OR, NOT, frases
+- **Construtor Visual**: Monte queries sem digitar sintaxe
+- **Lista de Resultados**: Preview com snippet destacado
+- **Detalhes do Arquivo**: Informacoes completas + abrir
+- **Exportar CSV**: Salve resultados para Excel
+
+### Atalhos de Teclado
+
+| Atalho | Acao |
+|--------|------|
+| Ctrl+N | Nova indexacao |
+| Ctrl+F / F3 | Foco na busca |
+| F5 | Re-executar busca |
+| Escape | Limpar busca |
+| Ctrl+S | Salvar pesquisa |
+| Ctrl+B | Construtor visual |
+| Ctrl+E | Exportar CSV |
+| Ctrl+Q | Sair |
+
+### Tipos de Arquivo Suportados
+
+**Extracao completa:**
+- PDF (.pdf)
+- Excel (.xlsx, .xls, .xlsm)
+- Texto (.txt, .log, .csv, .md)
+- Estruturados (.json, .xml, .html)
+
+**Catalogacao:**
+- Imagens (.jpg, .png, .gif, .bmp)
+
+### Sintaxe de Busca
+
+```
+LONA                    # termo simples
+LONA AND PRETA          # ambos termos
+LONA OR TARPAULIN       # qualquer termo
+LONA NOT ORCAMENTO      # excluir termo
+"LONA PRETA 8X10"       # frase exata
+(LONA OR TARP) AND RURAL  # agrupamento
+```
+
+## Arquitetura
+
+```
+src/
+├── indexer/           # Camada 1: Indexacao
+│   ├── extractors/    # PDF, Excel, TXT
+│   ├── file_scanner.py
+│   └── indexer.py
+├── database/          # Camada 1: Persistencia
+│   ├── models.py      # SQLAlchemy
+│   ├── fts_search.py  # FTS5
+│   └── pesquisa_repository.py
+├── search/            # Camada 2: Busca
+│   └── query_parser.py
+└── ui/                # Camada 4: Interface
+    ├── main_window.py
+    ├── widgets/
+    └── dialogs/
+```
+
+## Roadmap
+
+### Implementado
+- [x] Indexacao de documentos
+- [x] Busca full-text FTS5
+- [x] CLI completo
+- [x] GUI Desktop PyQt6
+- [x] Pesquisas salvas
+- [x] Construtor de queries
+- [x] Exportacao CSV
+- [x] Executavel Windows
+
+### Planejado
+- [ ] Integracao IA (Claude API)
+- [ ] OCR para PDFs escaneados
+- [ ] Suporte DOCX/ODT
+- [ ] Sistema de tags
+
+## FAQ
+
+**O sistema modifica meus arquivos?**
+Nao. O sistema apenas le e indexa. Nenhuma operacao destrutiva.
+
+**Posso indexar a mesma pasta varias vezes?**
+Sim! Cada indexacao e um snapshot independente.
+
+**Funciona offline?**
+Sim, 100% local. Banco SQLite embutido.
+
+**Como funciona a busca?**
+SQLite FTS5 (Full-Text Search) com ranking de relevancia.
+
+## Licenca
+
+MIT License
