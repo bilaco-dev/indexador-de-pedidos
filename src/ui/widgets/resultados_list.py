@@ -85,6 +85,19 @@ class ResultadoItem(QFrame):
 
         btn_abrir = QPushButton('Abrir')
         btn_abrir.setMaximumWidth(80)
+        btn_abrir.setToolTip('Abrir arquivo no aplicativo padrão')
+        btn_abrir.setStyleSheet('''
+            QPushButton {
+                background-color: #0078d4;
+                color: white;
+                border: none;
+                border-radius: 3px;
+                padding: 4px 12px;
+            }
+            QPushButton:hover {
+                background-color: #106ebe;
+            }
+        ''')
         btn_abrir.clicked.connect(
             lambda: self.abrir_clicado.emit(self.resultado.get('caminho', ''))
         )
@@ -92,6 +105,7 @@ class ResultadoItem(QFrame):
 
         btn_detalhes = QPushButton('Detalhes')
         btn_detalhes.setMaximumWidth(80)
+        btn_detalhes.setToolTip('Ver informações detalhadas do arquivo')
         btn_detalhes.clicked.connect(
             lambda: self.detalhes_clicado.emit(self.resultado)
         )
@@ -158,6 +172,8 @@ class ResultadosList(QWidget):
 
     def __init__(self):
         super().__init__()
+        self.resultados_atuais = []  # Lista de resultados atuais
+        self.query_atual = ''  # Query usada na busca
         self._setup_ui()
 
     def _setup_ui(self):
@@ -187,7 +203,7 @@ class ResultadosList(QWidget):
         layout.addWidget(scroll, 1)
 
         # Mensagem inicial
-        self._mostrar_mensagem('Execute uma busca para ver resultados.')
+        self._mostrar_mensagem('Digite sua busca acima e pressione Enter.\n\nDica: Use AND, OR e NOT para buscas avançadas.')
 
     def _mostrar_mensagem(self, texto: str):
         """Mostra mensagem no lugar dos resultados."""
@@ -211,6 +227,10 @@ class ResultadosList(QWidget):
         """Exibe lista de resultados."""
         self._limpar()
 
+        # Armazenar para exportação
+        self.resultados_atuais = resultados
+        self.query_atual = query
+
         if not resultados:
             self._mostrar_mensagem('Nenhum resultado encontrado.')
             return
@@ -230,19 +250,80 @@ class ResultadosList(QWidget):
 
     def _mostrar_detalhes(self, resultado: dict):
         """Mostra detalhes de um resultado."""
-        # TODO: Implementar diálogo de detalhes em Sprint 5
-        from PyQt6.QtWidgets import QMessageBox
+        from ..dialogs.detalhes_arquivo_dialog import DetalhesArquivoDialog
 
-        detalhes = '\n'.join([
-            f"Arquivo: {resultado.get('nome', 'N/A')}",
-            f"Caminho: {resultado.get('caminho', 'N/A')}",
-            f"Pasta: {resultado.get('pasta', 'N/A')}",
-            f"Hierarquia: {resultado.get('hierarquia', 'N/A')}",
-            f"Rank: {resultado.get('rank', 'N/A')}",
-        ])
+        dialog = DetalhesArquivoDialog(resultado, self.window())
+        dialog.exec()
 
-        QMessageBox.information(
-            self,
-            'Detalhes do arquivo',
-            detalhes
-        )
+    def exportar_csv(self, caminho: str) -> bool:
+        """
+        Exporta resultados atuais para CSV.
+
+        Args:
+            caminho: Caminho do arquivo CSV
+
+        Returns:
+            True se exportou com sucesso
+        """
+        import csv
+        import re
+        from datetime import datetime
+
+        if not self.resultados_atuais:
+            return False
+
+        try:
+            with open(caminho, 'w', newline='', encoding='utf-8-sig') as f:
+                writer = csv.writer(f, delimiter=';')
+
+                # Cabeçalho
+                writer.writerow([
+                    'Nome',
+                    'Caminho',
+                    'Pasta',
+                    'Tipo',
+                    'Snippet',
+                    'Rank'
+                ])
+
+                # Dados
+                for resultado in self.resultados_atuais:
+                    # Limpar HTML do snippet
+                    snippet = resultado.get('snippet', '')
+                    snippet = re.sub(r'<[^>]+>', '', snippet)
+
+                    # Detectar tipo
+                    nome = resultado.get('nome', '')
+                    if nome.lower().endswith('.pdf'):
+                        tipo = 'PDF'
+                    elif nome.lower().endswith(('.xlsx', '.xls')):
+                        tipo = 'Excel'
+                    elif nome.lower().endswith(('.txt', '.log', '.csv')):
+                        tipo = 'Texto'
+                    else:
+                        tipo = 'Outro'
+
+                    writer.writerow([
+                        nome,
+                        resultado.get('caminho', ''),
+                        resultado.get('pasta', ''),
+                        tipo,
+                        snippet,
+                        resultado.get('rank', '')
+                    ])
+
+                # Rodapé com metadados
+                writer.writerow([])
+                writer.writerow(['# Exportado em:', datetime.now().strftime('%d/%m/%Y %H:%M:%S')])
+                writer.writerow(['# Query:', self.query_atual])
+                writer.writerow(['# Total:', len(self.resultados_atuais)])
+
+            return True
+
+        except Exception as e:
+            print(f"Erro ao exportar CSV: {e}")
+            return False
+
+    def tem_resultados(self) -> bool:
+        """Verifica se há resultados para exportar."""
+        return bool(self.resultados_atuais)

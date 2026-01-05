@@ -39,19 +39,20 @@ class BuscaWidget(QWidget):
 
         # Botão buscar
         self.btn_buscar = QPushButton('Buscar')
+        self.btn_buscar.setToolTip('Executar busca (Enter)')
         self.btn_buscar.clicked.connect(self._executar_busca)
         self.btn_buscar.setMinimumWidth(80)
         layout.addWidget(self.btn_buscar)
 
-        # Botão query builder (Sprint 4)
+        # Botão query builder
         self.btn_builder = QPushButton('Construtor')
-        self.btn_builder.setToolTip('Abrir construtor visual de pesquisas')
+        self.btn_builder.setToolTip('Abrir construtor visual de pesquisas (Ctrl+B)')
         self.btn_builder.clicked.connect(self._abrir_query_builder)
         layout.addWidget(self.btn_builder)
 
         # Botão salvar
         self.btn_salvar = QPushButton('Salvar')
-        self.btn_salvar.setToolTip('Salvar pesquisa atual')
+        self.btn_salvar.setToolTip('Salvar pesquisa para reutilizar (Ctrl+S)')
         self.btn_salvar.setEnabled(False)  # Habilitado após executar busca
         self.btn_salvar.clicked.connect(self._on_salvar_clicked)
         layout.addWidget(self.btn_salvar)

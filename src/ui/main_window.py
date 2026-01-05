@@ -7,7 +7,7 @@ from PyQt6.QtWidgets import (
     QSplitter, QStatusBar, QMenuBar, QMenu, QMessageBox
 )
 from PyQt6.QtCore import Qt
-from PyQt6.QtGui import QAction
+from PyQt6.QtGui import QAction, QShortcut, QKeySequence
 
 from .widgets.indexacao_panel import IndexacaoPanel
 from .widgets.busca_widget import BuscaWidget
@@ -116,8 +116,21 @@ class MainWindow(QMainWindow):
 
     def _setup_statusbar(self):
         """Configura a barra de status."""
+        from PyQt6.QtWidgets import QLabel
+
         self.statusbar = QStatusBar()
         self.setStatusBar(self.statusbar)
+
+        # Label permanente para estatísticas (lado esquerdo)
+        self.stats_label = QLabel()
+        self.stats_label.setStyleSheet('color: #555; padding-left: 4px;')
+        self.statusbar.addWidget(self.stats_label, 1)
+
+        # Label para mensagens de busca (lado direito)
+        self.busca_label = QLabel()
+        self.busca_label.setStyleSheet('color: #333; font-weight: bold;')
+        self.statusbar.addPermanentWidget(self.busca_label)
+
         self._atualizar_status()
 
     def _connect_signals(self):
@@ -136,6 +149,40 @@ class MainWindow(QMainWindow):
         # Resultados
         self.resultados_list.arquivo_aberto.connect(self._on_abrir_arquivo)
 
+        # Atalhos de teclado globais
+        self._setup_shortcuts()
+
+    def _setup_shortcuts(self):
+        """Configura atalhos de teclado globais."""
+        # F3 ou Ctrl+F: Foco no campo de busca
+        shortcut_f3 = QShortcut(QKeySequence('F3'), self)
+        shortcut_f3.activated.connect(self._focar_busca)
+
+        shortcut_ctrl_f = QShortcut(QKeySequence('Ctrl+F'), self)
+        shortcut_ctrl_f.activated.connect(self._focar_busca)
+
+        # F5: Re-executar busca atual
+        shortcut_f5 = QShortcut(QKeySequence('F5'), self)
+        shortcut_f5.activated.connect(self._reexecutar_busca)
+
+        # Escape: Limpar campo de busca
+        shortcut_esc = QShortcut(QKeySequence('Escape'), self)
+        shortcut_esc.activated.connect(self._limpar_busca)
+
+    def _focar_busca(self):
+        """Coloca foco no campo de busca."""
+        self.busca_widget.focus()
+
+    def _reexecutar_busca(self):
+        """Re-executa a busca atual."""
+        if self.busca_widget.get_query():
+            self.busca_widget._executar_busca()
+
+    def _limpar_busca(self):
+        """Limpa o campo de busca."""
+        self.busca_widget.campo_busca.clear()
+        self.busca_widget.focus()
+
     def _atualizar_status(self, mensagem: str = None, tempo_busca: float = None,
                           total_resultados: int = None):
         """Atualiza a barra de status."""
@@ -145,24 +192,28 @@ class MainWindow(QMainWindow):
             indexador = Indexador(self.db_path)
             stats = indexador.obter_estatisticas()
 
-            partes = [
-                f"{stats['total_indexacoes']} indexações",
-                f"{stats['total_arquivos']} arquivos"
-            ]
+            # Estatísticas do banco (lado esquerdo)
+            stats_text = f"BD: {stats['total_indexacoes']} indexações | {stats['total_arquivos']} arquivos"
+            self.stats_label.setText(stats_text)
 
-            if tempo_busca is not None:
-                partes.append(f"Busca: {tempo_busca:.2f}s")
-
+            # Informações de busca (lado direito)
+            busca_partes = []
             if total_resultados is not None:
-                partes.append(f"{total_resultados} resultados")
+                busca_partes.append(f"{total_resultados} resultados")
+            if tempo_busca is not None:
+                busca_partes.append(f"({tempo_busca:.2f}s)")
 
+            if busca_partes:
+                self.busca_label.setText(' '.join(busca_partes))
+            else:
+                self.busca_label.setText('')
+
+            # Mensagem temporária (se houver)
             if mensagem:
-                partes.append(mensagem)
-
-            self.statusbar.showMessage(' | '.join(partes))
+                self.statusbar.showMessage(mensagem, 5000)  # 5 segundos
 
         except Exception as e:
-            self.statusbar.showMessage(f"Erro ao obter estatísticas: {e}")
+            self.stats_label.setText(f"Erro: {e}")
 
     def _on_nova_indexacao(self):
         """Abre diálogo de nova indexação."""
@@ -236,12 +287,50 @@ class MainWindow(QMainWindow):
 
     def _on_exportar_resultados(self):
         """Exporta resultados atuais para CSV."""
-        # TODO: Implementar em Sprint 5
-        QMessageBox.information(
+        from PyQt6.QtWidgets import QFileDialog
+        from datetime import datetime
+
+        # Verificar se há resultados
+        if not self.resultados_list.tem_resultados():
+            QMessageBox.warning(
+                self,
+                'Nenhum resultado',
+                'Execute uma busca antes de exportar.'
+            )
+            return
+
+        # Nome sugerido com data
+        data_str = datetime.now().strftime('%Y%m%d_%H%M%S')
+        nome_sugerido = f'resultados_{data_str}.csv'
+
+        # Diálogo para salvar arquivo
+        caminho, _ = QFileDialog.getSaveFileName(
             self,
-            'Em desenvolvimento',
-            'Exportação de resultados será implementada em breve.'
+            'Exportar Resultados',
+            nome_sugerido,
+            'CSV (*.csv);;Todos os arquivos (*.*)'
         )
+
+        if not caminho:
+            return
+
+        # Garantir extensão .csv
+        if not caminho.lower().endswith('.csv'):
+            caminho += '.csv'
+
+        # Exportar
+        if self.resultados_list.exportar_csv(caminho):
+            QMessageBox.information(
+                self,
+                'Exportação concluída',
+                f'Resultados exportados para:\n{caminho}'
+            )
+        else:
+            QMessageBox.critical(
+                self,
+                'Erro na exportação',
+                'Ocorreu um erro ao exportar os resultados.'
+            )
 
     def _on_sobre(self):
         """Mostra diálogo sobre a aplicação."""
