@@ -19,15 +19,28 @@ from PyQt6.QtCore import Qt
 from src.ui import MainWindow
 
 
+def get_app_dir():
+    """Retorna o diretório da aplicação (funciona com PyInstaller)."""
+    if getattr(sys, 'frozen', False):
+        # Executando como executável PyInstaller
+        return os.path.dirname(sys.executable)
+    else:
+        # Executando como script Python
+        return os.path.dirname(os.path.abspath(__file__))
+
+
 def main():
     """Inicia a aplicação GUI."""
+    # Diretório base da aplicação
+    app_dir = get_app_dir()
+
     # Parser de argumentos
     parser = argparse.ArgumentParser(
         description='Indexador de Pedidos - Interface Gráfica'
     )
     parser.add_argument(
         '--db',
-        default='data/indexador.db',
+        default=os.path.join(app_dir, 'data', 'indexador.db'),
         help='Caminho do banco de dados SQLite (padrão: data/indexador.db)'
     )
     args = parser.parse_args()
