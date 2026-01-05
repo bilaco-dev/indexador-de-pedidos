@@ -18,12 +18,14 @@ class IndexacaoPanel(QWidget):
     # Sinais
     indexacao_criada = pyqtSignal(int)  # ID da indexação
     indexacao_selecionada = pyqtSignal(int)  # ID da indexação
+    pesquisa_selecionada = pyqtSignal(dict)  # Dados da pesquisa
 
     def __init__(self, db_path: str = 'data/indexador.db'):
         super().__init__()
         self.db_path = db_path
         self._setup_ui()
         self._carregar_indexacoes()
+        self._carregar_pesquisas()
 
     def _setup_ui(self):
         """Configura a interface do painel."""
@@ -61,12 +63,10 @@ class IndexacaoPanel(QWidget):
 
         self.pesquisas_list = QListWidget()
         self.pesquisas_list.setContextMenuPolicy(Qt.ContextMenuPolicy.CustomContextMenu)
+        self.pesquisas_list.customContextMenuRequested.connect(self._on_context_menu_pesquisa)
+        self.pesquisas_list.itemClicked.connect(self._on_pesquisa_clicked)
+        self.pesquisas_list.itemDoubleClicked.connect(self._on_pesquisa_double_clicked)
         layout.addWidget(self.pesquisas_list, 1)
-
-        # Placeholder para pesquisas
-        placeholder_item = QListWidgetItem('(nenhuma pesquisa salva)')
-        placeholder_item.setFlags(Qt.ItemFlag.NoItemFlags)
-        self.pesquisas_list.addItem(placeholder_item)
 
     def _carregar_indexacoes(self):
         """Carrega lista de indexações do banco."""
@@ -200,3 +200,154 @@ class IndexacaoPanel(QWidget):
     def atualizar(self):
         """Recarrega as listas."""
         self._carregar_indexacoes()
+        self._carregar_pesquisas()
+
+    def _carregar_pesquisas(self):
+        """Carrega lista de pesquisas salvas do banco."""
+        from src.database.pesquisa_repository import PesquisaRepository
+
+        self.pesquisas_list.clear()
+
+        try:
+            repo = PesquisaRepository(self.db_path)
+            pesquisas = repo.listar(limite=50)
+
+            if not pesquisas:
+                placeholder = QListWidgetItem('(nenhuma pesquisa salva)')
+                placeholder.setFlags(Qt.ItemFlag.NoItemFlags)
+                self.pesquisas_list.addItem(placeholder)
+                return
+
+            for pesquisa in pesquisas:
+                item = QListWidgetItem()
+                item.setData(Qt.ItemDataRole.UserRole, pesquisa)
+
+                # Formatar texto
+                nome = pesquisa['nome']
+                query = pesquisa.get('query_texto', '')[:40]
+                if len(pesquisa.get('query_texto', '')) > 40:
+                    query += '...'
+                execucoes = pesquisa.get('vezes_executada', 0)
+
+                texto = f"{nome}\n   {query}\n   {execucoes}x executada"
+                item.setText(texto)
+                item.setToolTip(pesquisa.get('descricao', '') or pesquisa.get('query_texto', ''))
+
+                self.pesquisas_list.addItem(item)
+
+        except Exception as e:
+            error_item = QListWidgetItem(f'Erro: {e}')
+            error_item.setFlags(Qt.ItemFlag.NoItemFlags)
+            self.pesquisas_list.addItem(error_item)
+
+    def _on_pesquisa_clicked(self, item: QListWidgetItem):
+        """Callback quando pesquisa é clicada."""
+        pesquisa = item.data(Qt.ItemDataRole.UserRole)
+        if pesquisa:
+            self.pesquisa_selecionada.emit(pesquisa)
+
+    def _on_pesquisa_double_clicked(self, item: QListWidgetItem):
+        """Callback quando pesquisa recebe duplo clique."""
+        # Mesmo comportamento do clique simples (executar pesquisa)
+        self._on_pesquisa_clicked(item)
+
+    def _on_context_menu_pesquisa(self, position):
+        """Mostra menu de contexto para pesquisa."""
+        item = self.pesquisas_list.itemAt(position)
+        if not item:
+            return
+
+        pesquisa = item.data(Qt.ItemDataRole.UserRole)
+        if not pesquisa:
+            return
+
+        menu = QMenu(self)
+
+        # Ação: Executar
+        executar_action = QAction('Executar pesquisa', self)
+        executar_action.triggered.connect(
+            lambda: self.pesquisa_selecionada.emit(pesquisa)
+        )
+        menu.addAction(executar_action)
+
+        # Ação: Duplicar
+        duplicar_action = QAction('Duplicar', self)
+        duplicar_action.triggered.connect(
+            lambda: self._duplicar_pesquisa(pesquisa['id'])
+        )
+        menu.addAction(duplicar_action)
+
+        menu.addSeparator()
+
+        # Ação: Deletar
+        deletar_action = QAction('Deletar pesquisa', self)
+        deletar_action.triggered.connect(
+            lambda: self._deletar_pesquisa(pesquisa['id'], pesquisa['nome'])
+        )
+        menu.addAction(deletar_action)
+
+        menu.exec(self.pesquisas_list.mapToGlobal(position))
+
+    def _duplicar_pesquisa(self, pesquisa_id: int):
+        """Duplica uma pesquisa."""
+        from src.database.pesquisa_repository import PesquisaRepository
+
+        # Pedir nome para a cópia
+        from PyQt6.QtWidgets import QInputDialog
+
+        novo_nome, ok = QInputDialog.getText(
+            self,
+            'Duplicar Pesquisa',
+            'Nome para a cópia:'
+        )
+
+        if ok and novo_nome:
+            try:
+                repo = PesquisaRepository(self.db_path)
+                repo.duplicar(pesquisa_id, novo_nome)
+                self._carregar_pesquisas()
+
+                QMessageBox.information(
+                    self,
+                    'Sucesso',
+                    f'Pesquisa duplicada como "{novo_nome}".'
+                )
+
+            except Exception as e:
+                QMessageBox.critical(
+                    self,
+                    'Erro',
+                    f'Erro ao duplicar pesquisa:\n{e}'
+                )
+
+    def _deletar_pesquisa(self, pesquisa_id: int, nome: str):
+        """Deleta uma pesquisa após confirmação."""
+        resposta = QMessageBox.question(
+            self,
+            'Confirmar exclusão',
+            f'Tem certeza que deseja deletar a pesquisa "{nome}"?\n\n'
+            'Esta ação não pode ser desfeita.',
+            QMessageBox.StandardButton.Yes | QMessageBox.StandardButton.No,
+            QMessageBox.StandardButton.No
+        )
+
+        if resposta == QMessageBox.StandardButton.Yes:
+            try:
+                from src.database.pesquisa_repository import PesquisaRepository
+
+                repo = PesquisaRepository(self.db_path)
+                repo.deletar(pesquisa_id)
+                self._carregar_pesquisas()
+
+                QMessageBox.information(
+                    self,
+                    'Sucesso',
+                    f'Pesquisa "{nome}" deletada com sucesso.'
+                )
+
+            except Exception as e:
+                QMessageBox.critical(
+                    self,
+                    'Erro',
+                    f'Erro ao deletar pesquisa:\n{e}'
+                )

@@ -14,11 +14,14 @@ class BuscaWidget(QWidget):
 
     # Sinal emitido quando busca é executada (query, resultados, tempo_segundos)
     busca_executada = pyqtSignal(str, list, float)
+    # Sinal emitido quando usuário quer salvar pesquisa
+    salvar_solicitado = pyqtSignal(str, int)  # query_texto, indexacao_id (ou None)
 
     def __init__(self, db_path: str = 'data/indexador.db'):
         super().__init__()
         self.db_path = db_path
         self.indexacao_filtro = None  # ID da indexação para filtrar
+        self.ultima_pesquisa_id = None  # ID da pesquisa salva carregada
         self._setup_ui()
 
     def _setup_ui(self):
@@ -46,10 +49,11 @@ class BuscaWidget(QWidget):
         self.btn_builder.clicked.connect(self._abrir_query_builder)
         layout.addWidget(self.btn_builder)
 
-        # Botão salvar (Sprint 3)
+        # Botão salvar
         self.btn_salvar = QPushButton('Salvar')
         self.btn_salvar.setToolTip('Salvar pesquisa atual')
         self.btn_salvar.setEnabled(False)  # Habilitado após executar busca
+        self.btn_salvar.clicked.connect(self._on_salvar_clicked)
         layout.addWidget(self.btn_salvar)
 
         # Label de filtro (mostra quando filtrando por indexação)
@@ -132,3 +136,40 @@ class BuscaWidget(QWidget):
     def focus(self):
         """Coloca foco no campo de busca."""
         self.campo_busca.setFocus()
+
+    def _on_salvar_clicked(self):
+        """Callback quando botão salvar é clicado."""
+        query = self.get_query()
+        if query:
+            self.salvar_solicitado.emit(query, self.indexacao_filtro or 0)
+
+    def executar_pesquisa_salva(self, pesquisa: dict):
+        """
+        Executa uma pesquisa salva.
+
+        Args:
+            pesquisa: Dicionário com dados da pesquisa
+        """
+        # Carregar query
+        query_texto = pesquisa.get('query_texto', '')
+        if query_texto:
+            self.campo_busca.setText(query_texto)
+
+        # Configurar filtro de indexação
+        indexacao_id = pesquisa.get('indexacao_id')
+        self.set_indexacao_filtro(indexacao_id)
+
+        # Guardar ID da pesquisa
+        self.ultima_pesquisa_id = pesquisa.get('id')
+
+        # Executar busca
+        if query_texto:
+            self._executar_busca()
+
+            # Registrar execução
+            try:
+                from src.database.pesquisa_repository import PesquisaRepository
+                repo = PesquisaRepository(self.db_path)
+                repo.registrar_execucao(pesquisa['id'])
+            except Exception:
+                pass  # Ignorar erros ao registrar execução

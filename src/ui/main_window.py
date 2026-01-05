@@ -53,7 +53,7 @@ class MainWindow(QMainWindow):
         right_layout.setContentsMargins(8, 8, 8, 8)
 
         # Widget de busca
-        self.busca_widget = BuscaWidget()
+        self.busca_widget = BuscaWidget(self.db_path)
         right_layout.addWidget(self.busca_widget)
 
         # Lista de resultados
@@ -124,10 +124,14 @@ class MainWindow(QMainWindow):
         """Conecta sinais entre componentes."""
         # Busca
         self.busca_widget.busca_executada.connect(self._on_busca_executada)
+        self.busca_widget.salvar_solicitado.connect(self._on_salvar_pesquisa_solicitado)
 
         # Indexação
         self.indexacao_panel.indexacao_criada.connect(self._on_indexacao_criada)
         self.indexacao_panel.indexacao_selecionada.connect(self._on_indexacao_selecionada)
+
+        # Pesquisas salvas
+        self.indexacao_panel.pesquisa_selecionada.connect(self._on_pesquisa_selecionada)
 
         # Resultados
         self.resultados_list.arquivo_aberto.connect(self._on_abrir_arquivo)
@@ -189,13 +193,42 @@ class MainWindow(QMainWindow):
             )
 
     def _on_salvar_pesquisa(self):
-        """Abre diálogo para salvar pesquisa atual."""
-        # TODO: Implementar em Sprint 3
-        QMessageBox.information(
-            self,
-            'Em desenvolvimento',
-            'Funcionalidade de salvar pesquisas será implementada em breve.'
+        """Abre diálogo para salvar pesquisa atual (via menu)."""
+        query = self.busca_widget.get_query()
+        if not query:
+            QMessageBox.warning(
+                self,
+                'Nenhuma pesquisa',
+                'Execute uma busca antes de salvar.'
+            )
+            return
+
+        self._abrir_dialog_salvar(query, self.busca_widget.indexacao_filtro)
+
+    def _on_salvar_pesquisa_solicitado(self, query: str, indexacao_id: int):
+        """Callback quando salvar é solicitado via botão."""
+        self._abrir_dialog_salvar(query, indexacao_id if indexacao_id else None)
+
+    def _abrir_dialog_salvar(self, query: str, indexacao_id: int = None):
+        """Abre diálogo de salvar pesquisa."""
+        from .dialogs.salvar_pesquisa_dialog import SalvarPesquisaDialog
+
+        dialog = SalvarPesquisaDialog(
+            db_path=self.db_path,
+            query_texto=query,
+            indexacao_id=indexacao_id,
+            parent=self
         )
+
+        if dialog.exec():
+            # Atualizar lista de pesquisas
+            self.indexacao_panel.atualizar()
+
+    def _on_pesquisa_selecionada(self, pesquisa: dict):
+        """Callback quando uma pesquisa salva é selecionada."""
+        self.busca_widget.executar_pesquisa_salva(pesquisa)
+        # Atualizar painel para refletir contador de execuções
+        self.indexacao_panel._carregar_pesquisas()
 
     def _on_abrir_query_builder(self):
         """Abre o construtor visual de pesquisas."""

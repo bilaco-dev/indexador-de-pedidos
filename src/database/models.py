@@ -89,14 +89,27 @@ class Pesquisa(Base):
     __tablename__ = 'pesquisas'
 
     id = Column(Integer, primary_key=True)
-    nome = Column(String, nullable=False)
+    nome = Column(String(255), nullable=False)
     descricao = Column(Text)
-    criterios = Column(JSON)  # Estrutura flexível com termos, operadores, etc
+
+    # Critérios estruturados (formato JSON com termos, operadores, filtros)
+    criterios_json = Column(JSON, nullable=False)
+
+    # Texto livre original (para exibição no campo de busca)
+    query_texto = Column(Text)
+
+    # Escopo: NULL = todas indexações, ou ID específico
+    indexacao_id = Column(Integer, ForeignKey('indexacoes.id'), nullable=True)
+
+    # Auditoria
     data_criacao = Column(DateTime, default=datetime.now)
     data_atualizacao = Column(DateTime, default=datetime.now, onupdate=datetime.now)
+    vezes_executada = Column(Integer, default=0)
+    ultima_execucao = Column(DateTime, nullable=True)
 
     # Relacionamentos
     relatorios = relationship('Relatorio', back_populates='pesquisa', cascade='all, delete-orphan')
+    indexacao = relationship('Indexacao', foreign_keys=[indexacao_id])
 
     def __repr__(self):
         return f"<Pesquisa(id={self.id}, nome='{self.nome}')>"
