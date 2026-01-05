@@ -103,13 +103,31 @@ class BuscaWidget(QWidget):
 
     def _abrir_query_builder(self):
         """Abre o diálogo do construtor de queries."""
-        # TODO: Implementar em Sprint 4
-        from PyQt6.QtWidgets import QMessageBox
-        QMessageBox.information(
-            self,
-            'Em desenvolvimento',
-            'O construtor visual de pesquisas será implementado em breve.'
+        from ..dialogs.query_builder_dialog import QueryBuilderDialog
+        from src.search.query_parser import QueryParser
+
+        # Tentar parsear query atual para pré-carregar
+        criterios = None
+        query_atual = self.get_query()
+        if query_atual:
+            try:
+                parser = QueryParser()
+                criterios = parser.parse(query_atual)
+            except Exception:
+                pass
+
+        dialog = QueryBuilderDialog(
+            db_path=self.db_path,
+            criterios=criterios,
+            parent=self.window()
         )
+
+        if dialog.exec():
+            # Obter query do builder
+            query_text = dialog.get_query_text()
+            if query_text:
+                self.campo_busca.setText(query_text)
+                self._executar_busca()
 
     def set_indexacao_filtro(self, indexacao_id: int = None):
         """Define filtro por indexação."""

@@ -232,12 +232,7 @@ class MainWindow(QMainWindow):
 
     def _on_abrir_query_builder(self):
         """Abre o construtor visual de pesquisas."""
-        # TODO: Implementar em Sprint 4
-        QMessageBox.information(
-            self,
-            'Em desenvolvimento',
-            'Construtor de pesquisas será implementado em breve.'
-        )
+        self.busca_widget._abrir_query_builder()
 
     def _on_exportar_resultados(self):
         """Exporta resultados atuais para CSV."""
