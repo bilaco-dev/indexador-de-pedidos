@@ -1,171 +1,87 @@
-# Documentacao - Sistema de Indexacao de Pedidos
+# Documentação - Indexador de Pedidos v2.0
 
-Documentacao completa do Sistema de Indexacao de Pedidos.
+Sistema de indexação inteligente e análise de pedidos comerciais com IA.
 
-## Status do Projeto: MVP Completo
+## Índice
 
-O sistema esta totalmente funcional com:
-- Interface grafica desktop (PyQt6)
-- Executavel standalone para Windows
-- Pesquisas salvas e construtor visual
-- Exportacao para CSV
+### 📚 Conceitos
+- [Visão Geral do Sistema](conceitos/01-visao-geral.md)
+- [Fluxo de Trabalho](conceitos/02-fluxo-trabalho.md)
+- [Tipos de Busca](conceitos/03-tipos-busca.md)
 
-## Indice da Documentacao
+### 🏗️ Arquitetura
+- [Arquitetura Geral](arquitetura/01-arquitetura.md)
+- [Modelo de Dados](arquitetura/02-modelo-dados.md)
+- [Integração com IA](arquitetura/03-integracao-ia.md)
 
-### Guias de Uso
+### 📖 Guias
+- [Instalação](guias/01-instalacao.md)
+- [Primeiros Passos](guias/02-primeiros-passos.md)
+- [Manual do Usuário](guias/03-manual-usuario.md)
 
-| Guia | Descricao |
-|------|-----------|
-| [Instalacao](guias/01-instalacao.md) | Como instalar e configurar |
-| [Primeiros Passos](guias/02-primeiros-passos.md) | Tutorial inicial |
-| [Guia do CLI](guias/03-cli.md) | Comandos de linha de comando |
-| [Guia da GUI](guias/04-gui.md) | Interface grafica desktop |
+### 🔧 API
+- [Indexador](api/01-indexador.md)
+- [Motor de Busca](api/02-busca.md)
+- [Analisador IA](api/03-analisador-ia.md)
+- [Gerador de Relatórios](api/04-relatorios.md)
 
-### Conceitos
+---
 
-| Documento | Descricao |
-|-----------|-----------|
-| [Principios Fundamentais](conceitos/01-principios-fundamentais.md) | Filosofia do sistema |
-| [Modelo de Dados](conceitos/02-modelo-de-dados.md) | Estrutura conceitual |
-| [Fluxo de Trabalho](conceitos/03-fluxo-de-trabalho.md) | Como usar o sistema |
+## Início Rápido
 
-### Arquitetura
+### O que é este sistema?
 
-| Documento | Descricao |
-|-----------|-----------|
-| [Visao Geral](arquitetura/01-visao-geral.md) | Arquitetura em camadas |
-| [Especificacao Tecnica MVP](especificacao-tecnica-mvp.md) | Detalhes de implementacao |
+O Indexador de Pedidos é uma ferramenta que:
 
-### API Reference
+1. **Indexa** documentos comerciais (PDF, Excel, Word, TXT, XML)
+2. **Busca** por termos específicos (produtos, clientes, códigos)
+3. **Analisa** com IA para extrair dados estruturados
+4. **Gera relatórios** organizados por pedido
 
-| Modulo | Descricao |
-|--------|-----------|
-| [Indexador](api/01-indexador.md) | Classe principal de indexacao |
-
-## Inicio Rapido
-
-### Usando o Executavel (Recomendado)
-
-1. Baixe `IndexadorPedidos.exe` da pasta `dist/`
-2. Execute com duplo-clique
-3. Clique em "Nova Indexacao" no menu
-4. Selecione uma pasta com documentos
-5. Aguarde a indexacao
-6. Use o campo de busca para encontrar conteudo
-
-### Usando Python
-
-```bash
-# Instalar
-pip install -r requirements.txt
-
-# GUI
-python gui.py
-
-# CLI
-python cli.py indexar "C:\Documentos\Pedidos"
-python cli.py buscar "LONA PRETA"
-```
-
-## Funcionalidades Implementadas
-
-### Interface Grafica (GUI)
-
-- **Painel de Indexacoes**: Lista todas as pastas indexadas
-- **Pesquisas Salvas**: Guarde queries para reutilizar
-- **Campo de Busca**: Suporta AND, OR, NOT, frases
-- **Construtor Visual**: Monte queries sem digitar sintaxe
-- **Lista de Resultados**: Preview com snippet destacado
-- **Detalhes do Arquivo**: Informacoes completas + abrir
-- **Exportar CSV**: Salve resultados para Excel
-
-### Atalhos de Teclado
-
-| Atalho | Acao |
-|--------|------|
-| Ctrl+N | Nova indexacao |
-| Ctrl+F / F3 | Foco na busca |
-| F5 | Re-executar busca |
-| Escape | Limpar busca |
-| Ctrl+S | Salvar pesquisa |
-| Ctrl+B | Construtor visual |
-| Ctrl+E | Exportar CSV |
-| Ctrl+Q | Sair |
-
-### Tipos de Arquivo Suportados
-
-**Extracao completa:**
-- PDF (.pdf)
-- Excel (.xlsx, .xls, .xlsm)
-- Texto (.txt, .log, .csv, .md)
-- Estruturados (.json, .xml, .html)
-
-**Catalogacao:**
-- Imagens (.jpg, .png, .gif, .bmp)
-
-### Sintaxe de Busca
+### Fluxo básico
 
 ```
-LONA                    # termo simples
-LONA AND PRETA          # ambos termos
-LONA OR TARPAULIN       # qualquer termo
-LONA NOT ORCAMENTO      # excluir termo
-"LONA PRETA 8X10"       # frase exata
-(LONA OR TARP) AND RURAL  # agrupamento
+Indexar Pastas → Definir Pesquisa → Executar Busca → Analisar com IA → Ver Relatório
 ```
 
-## Arquitetura
+### Principais funcionalidades
 
-```
-src/
-├── indexer/           # Camada 1: Indexacao
-│   ├── extractors/    # PDF, Excel, TXT
-│   ├── file_scanner.py
-│   └── indexer.py
-├── database/          # Camada 1: Persistencia
-│   ├── models.py      # SQLAlchemy
-│   ├── fts_search.py  # FTS5
-│   └── pesquisa_repository.py
-├── search/            # Camada 2: Busca
-│   └── query_parser.py
-└── ui/                # Camada 4: Interface
-    ├── main_window.py
-    ├── widgets/
-    └── dialogs/
-```
+| Funcionalidade | Descrição |
+|----------------|-----------|
+| **Indexação inteligente** | Cache de duplicatas, resync incremental |
+| **Busca simples** | Arquivos que contêm os termos |
+| **Busca profunda** | Busca simples + arquivos relacionados nas mesmas pastas |
+| **Análise com IA** | Extração automática de dados de pedidos |
+| **Relatório visual** | Agrupado por pedido, com imagens |
+| **Exportação Word** | Relatório formatado em .docx |
+| **Gestão de arquivos** | Abrir, zipar, excluir arquivos encontrados |
 
-## Roadmap
+---
 
-### Implementado
-- [x] Indexacao de documentos
-- [x] Busca full-text FTS5
-- [x] CLI completo
-- [x] GUI Desktop PyQt6
-- [x] Pesquisas salvas
-- [x] Construtor de queries
-- [x] Exportacao CSV
-- [x] Executavel Windows
+## Perguntas Frequentes
 
-### Planejado
-- [ ] Integracao IA (Claude API)
-- [ ] OCR para PDFs escaneados
-- [ ] Suporte DOCX/ODT
-- [ ] Sistema de tags
+**P: O sistema move meus arquivos?**  
+R: Não. A indexação é 100% não-destrutiva. Seus arquivos permanecem onde estão. As únicas operações que modificam arquivos são explicitamente solicitadas pelo usuário (excluir, zipar) após a análise.
 
-## FAQ
+**P: Como funciona o cache de duplicatas?**  
+R: O sistema calcula um hash (SHA256) de cada arquivo. Se dois arquivos têm o mesmo hash, o conteúdo é extraído apenas uma vez e reutilizado.
 
-**O sistema modifica meus arquivos?**
-Nao. O sistema apenas le e indexa. Nenhuma operacao destrutiva.
+**P: Qual a diferença entre Busca Simples e Profunda?**  
+R: A Busca Simples retorna apenas arquivos que contêm os termos buscados. A Busca Profunda inclui também todos os outros arquivos nas mesmas pastas e subpastas dos resultados.
 
-**Posso indexar a mesma pasta varias vezes?**
-Sim! Cada indexacao e um snapshot independente.
+**P: Preciso de internet para usar?**  
+R: A indexação e busca funcionam 100% offline. A análise com IA requer conexão com a API do Claude (Anthropic).
 
-**Funciona offline?**
-Sim, 100% local. Banco SQLite embutido.
+**P: Quais formatos são suportados?**  
+R: PDF, XLSX, XLS, DOCX, TXT, CSV, XML, HTML, LOG.
 
-**Como funciona a busca?**
-SQLite FTS5 (Full-Text Search) com ranking de relevancia.
+---
 
-## Licenca
+## Contato
 
-MIT License
+**Desenvolvido por:** Eduardo Pinheiro  
+**Site:** https://meubio.site/eduardopinheiro
+
+---
+
+Versão 2.0 - Janeiro 2025

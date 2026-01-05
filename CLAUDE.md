@@ -1,383 +1,297 @@
 # CLAUDE.md
 
-This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+Este arquivo fornece orientação ao Claude Code (claude.ai/code) ao trabalhar com código neste repositório.
 
-## Overview
+## Visão Geral
 
-This is a **non-destructive, evidence-oriented indexing system** for commercial documents (PDFs, Excel, text files). The system never modifies source files - it creates searchable snapshots in SQLite with full-text search (FTS5).
+Sistema de **indexação inteligente e análise de pedidos comerciais** que permite localizar, analisar e gerar relatórios estruturados a partir de documentos não-organizados (PDFs, Excel, Word, TXT, XML).
 
-**Current Status: MVP Complete**
-- Desktop GUI with PyQt6 (fully implemented)
-- Saved searches with visual query builder
-- CSV export functionality
-- Standalone Windows executable
+**Filosofia Central:**
+- **Indexador não-destrutivo**: Nunca move ou altera arquivos originais durante indexação
+- **Busca inteligente**: Termos positivos (DEVE conter) e negativos (NÃO DEVE conter)
+- **IA como parser**: Transforma texto não-estruturado em dados estruturados de pedidos
+- **Cache de duplicatas**: Evita reprocessamento de arquivos idênticos via hash
+- **Gestão pós-busca**: Permite ações em arquivos (abrir, zipar, excluir) após análise
 
-**Core Philosophy:**
-- Files are evidence, not truth - multiple files can relate to the same order
-- Exploratory, not automated - user controls all decisions
-- Reversible - all operations can be undone
-- Local-first - 100% local, no external dependencies (except future AI)
+## Arquitetura do Sistema
 
-## Project Structure
+```
+┌─────────────────────────────────────────────────────────────────┐
+│                         INTERFACE (PyQt6)                       │
+│  ┌─────────────┐  ┌─────────────┐  ┌─────────────────────────┐  │
+│  │ Indexações  │  │  Pesquisas  │  │   Resultados (Abas)     │  │
+│  │  - Criar    │  │  - Criar    │  │  - Relatório IA         │  │
+│  │  - Resync   │  │  - Executar │  │  - Estrutura Arquivos   │  │
+│  │  - Excluir  │  │  - Excluir  │  │  - Exportar Word        │  │
+│  └─────────────┘  └─────────────┘  └─────────────────────────┘  │
+├─────────────────────────────────────────────────────────────────┤
+│                      CAMADA DE BUSCA                            │
+│  ┌─────────────────────────┐  ┌───────────────────────────────┐ │
+│  │     Busca Simples       │  │       Busca Profunda          │ │
+│  │ (arquivos com termos)   │  │ (simples + mesmas pastas)     │ │
+│  └─────────────────────────┘  └───────────────────────────────┘ │
+├─────────────────────────────────────────────────────────────────┤
+│                      CAMADA DE IA                               │
+│  ┌─────────────────────────────────────────────────────────────┐│
+│  │  API Claude/Anthropic → Extração estruturada de pedidos    ││
+│  │  (número, data, cliente, fornecedor, itens, valores, etc)  ││
+│  └─────────────────────────────────────────────────────────────┘│
+├─────────────────────────────────────────────────────────────────┤
+│                   CAMADA DE INDEXAÇÃO                           │
+│  ┌──────────────┐  ┌──────────────┐  ┌────────────────────────┐ │
+│  │  Extractors  │  │ Cache Hash   │  │   Resync Incremental   │ │
+│  │  PDF/XLS/DOC │  │ (duplicatas) │  │   (add/update/remove)  │ │
+│  └──────────────┘  └──────────────┘  └────────────────────────┘ │
+├─────────────────────────────────────────────────────────────────┤
+│                   CAMADA DE DADOS (SQLite + FTS5)               │
+│  ┌──────────────┐  ┌──────────────┐  ┌──────────────┐           │
+│  │  Indexações  │  │   Arquivos   │  │  Pesquisas   │           │
+│  └──────────────┘  └──────────────┘  └──────────────┘           │
+└─────────────────────────────────────────────────────────────────┘
+```
+
+## Estrutura de Diretórios
 
 ```
 indexador-de-pedidos/
 ├── src/
-│   ├── indexer/              # Layer 1: Indexing & extraction
-│   │   ├── extractors/       # Modular file extractors (Factory + Strategy pattern)
+│   ├── indexer/              # Indexação e extração
+│   │   ├── extractors/       # Extratores por tipo de arquivo
 │   │   │   ├── base_extractor.py
-│   │   │   ├── extractor_factory.py
 │   │   │   ├── pdf_extractor.py
 │   │   │   ├── xlsx_extractor.py
-│   │   │   └── txt_extractor.py
-│   │   ├── file_scanner.py   # Recursive directory scanning
-│   │   └── indexer.py        # Main orchestrator
-│   ├── database/             # Layer 1: Data persistence
-│   │   ├── models.py         # SQLAlchemy models
-│   │   ├── fts_search.py     # FTS5 full-text search
-│   │   └── pesquisa_repository.py  # Saved searches CRUD
-│   ├── search/               # Layer 2: Advanced search
-│   │   └── query_parser.py   # Text <-> JSON query conversion
-│   ├── ai/                   # Layer 3: AI integration (future)
-│   └── ui/                   # Layer 4: GUI (PyQt6)
-│       ├── __init__.py
-│       ├── main_window.py    # Main application window
-│       ├── widgets/          # Reusable UI components
-│       │   ├── indexacao_panel.py   # Left panel (indexations + searches)
-│       │   ├── busca_widget.py      # Search bar + buttons
-│       │   └── resultados_list.py   # Results display + CSV export
-│       └── dialogs/          # Modal dialogs
-│           ├── nova_indexacao_dialog.py    # New indexation wizard
-│           ├── salvar_pesquisa_dialog.py   # Save search dialog
-│           ├── query_builder_dialog.py     # Visual query builder
-│           └── detalhes_arquivo_dialog.py  # File details view
+│   │   │   ├── docx_extractor.py
+│   │   │   ├── txt_extractor.py
+│   │   │   └── extractor_factory.py
+│   │   ├── file_scanner.py   # Varredura de diretórios
+│   │   ├── indexer.py        # Orquestrador de indexação
+│   │   └── hash_cache.py     # Cache de duplicatas por hash
+│   ├── database/             # Persistência
+│   │   ├── models.py         # Modelos SQLAlchemy
+│   │   ├── fts_search.py     # Busca full-text FTS5
+│   │   └── repository.py     # CRUD de entidades
+│   ├── search/               # Motor de busca
+│   │   ├── query_parser.py   # Parser de termos +/-
+│   │   ├── simple_search.py  # Busca simples
+│   │   └── deep_search.py    # Busca profunda (expansão)
+│   ├── ai/                   # Integração com IA
+│   │   ├── analyzer.py       # Análise de conjunto de dados
+│   │   ├── extractor.py      # Extração estruturada
+│   │   └── prompts.py        # Templates de prompts
+│   ├── report/               # Geração de relatórios
+│   │   ├── generator.py      # Montagem do relatório
+│   │   ├── word_exporter.py  # Exportação .docx
+│   │   └── templates/        # Templates de relatório
+│   └── ui/                   # Interface PyQt6
+│       ├── main_window.py    # Janela principal
+│       ├── widgets/          # Componentes reutilizáveis
+│       ├── dialogs/          # Diálogos modais
+│       └── tabs/             # Abas de resultado
 ├── data/
-│   └── indexador.db          # SQLite database (all indexed data)
-├── dist/
-│   └── IndexadorPedidos.exe  # Standalone Windows executable
-├── docs/                     # Documentation
-├── cli.py                    # CLI entry point
-├── gui.py                    # GUI entry point (PyInstaller compatible)
-├── IndexadorPedidos.spec     # PyInstaller specification
+│   └── indexador.db          # Banco SQLite
+├── docs/                     # Documentação
+├── gui.py                    # Entry point GUI
 └── requirements.txt
 ```
 
-## Running the Application
+## Fluxo Principal
 
-### GUI (Recommended)
+### 1. Indexação
+
+```python
+# Criar nova indexação
+indexador.criar_indexacao('/caminho/pasta')
+
+# Resincronização incremental (checkbox + botão)
+indexador.resync_indexacao(indexacao_id)
+# - Arquivo existe + hash igual → mantém
+# - Arquivo existe + hash diferente → reprocessa
+# - Arquivo novo → indexa
+# - Arquivo removido → exclui da base
+```
+
+### 2. Pesquisa
+
+```python
+# Definir critérios
+criterios = {
+    'termos_positivos': ['LONA', 'TARPAULIN', '20RUR001'],  # DEVE conter
+    'termos_negativos': ['ORÇAMENTO', 'CANCELADO'],         # NÃO DEVE conter
+}
+
+# Busca Simples: apenas arquivos que contêm os termos
+resultados_simples = search.busca_simples(criterios)
+
+# Busca Profunda: simples + todos arquivos nas mesmas pastas/subpastas
+resultados_profunda = search.busca_profunda(criterios)
+```
+
+### 3. Análise com IA
+
+```python
+# Enviar conjunto para IA
+dados_extraidos = ai_analyzer.analisar(resultados)
+
+# Retorna estrutura de pedidos:
+# {
+#     'pedidos': [
+#         {
+#             'numero': '20RUR001',
+#             'data': '2020-02-10',
+#             'cliente': 'RURAL MAKRO',
+#             'fornecedor': 'SUPPLIER X',
+#             'itens': [
+#                 {
+#                     'descricao': 'LONA PRETA 8X10',
+#                     'codigo': 'LP810',
+#                     'quantidade': 100,
+#                     'valor_unitario': 15.00,
+#                     'valor_total': 1500.00,
+#                     'match_busca': True,  # Foi termo buscado
+#                     'imagem': '/path/to/foto.jpg'
+#                 },
+#                 ...
+#             ],
+#             'valor_total': 15000.00
+#         },
+#         ...
+#     ]
+# }
+```
+
+### 4. Relatório
+
+```python
+# Gerar relatório visual
+relatorio = report_generator.gerar(dados_extraidos, criterios)
+
+# Exportar para Word
+word_exporter.exportar(relatorio, 'relatorio.docx')
+```
+
+## Modelo de Dados
+
+### Indexacao
+```python
+class Indexacao:
+    id: int
+    pasta_raiz: str
+    data_criacao: datetime
+    data_ultima_sync: datetime
+    total_arquivos: int
+    status: str  # 'ativa', 'sincronizando', 'erro'
+```
+
+### Arquivo
+```python
+class Arquivo:
+    id: int
+    indexacao_id: int
+    caminho_completo: str
+    nome_arquivo: str
+    pasta_pai: str
+    hash_conteudo: str      # SHA256 para cache
+    tamanho_bytes: int
+    data_modificacao: datetime
+    tipo_arquivo: str       # pdf, xlsx, docx, txt, xml
+    conteudo_texto: str     # Texto extraído (FTS5)
+    data_indexacao: datetime
+```
+
+### Pesquisa
+```python
+class Pesquisa:
+    id: int
+    nome: str
+    termos_positivos: List[str]
+    termos_negativos: List[str]
+    tipo_busca: str         # 'simples' ou 'profunda'
+    indexacoes_ids: List[int]  # Escopo da busca
+    data_criacao: datetime
+    ultima_execucao: datetime
+```
+
+### Relatorio
+```python
+class Relatorio:
+    id: int
+    pesquisa_id: int
+    dados_json: dict        # Dados extraídos pela IA
+    data_geracao: datetime
+    modelo_ia: str
+```
+
+## Interface - Layout Principal
+
+```
+┌─────────────────────────────────────────────────────────────────────────┐
+│  Arquivo   Editar   Ver   Ajuda                                         │
+├────────────────┬────────────────────────────────────────────────────────┤
+│                │                                                        │
+│  INDEXAÇÕES    │   ┌─────────────────────────────────────────────────┐  │
+│  ☑ Pasta A     │   │  [Campo de busca: termos positivos]             │  │
+│  ☐ Pasta B     │   │  [Campo de busca: termos negativos]             │  │
+│  ☑ Pasta C     │   │  ○ Busca Simples  ● Busca Profunda              │  │
+│                │   │  [Buscar]  [Salvar Pesquisa]                    │  │
+│  [+ Nova]      │   └─────────────────────────────────────────────────┘  │
+│  [Reindexar]   │                                                        │
+│  [Excluir]     │   ┌──────────────────┬─────────────────────────────┐   │
+│                │   │ 📋 Relatório     │ 📁 Arquivos                 │   │
+│ ───────────────│   ├──────────────────┴─────────────────────────────┤   │
+│                │   │                                                │   │
+│  PESQUISAS     │   │  [Conteúdo da aba selecionada]                 │   │
+│  > Pesquisa 1  │   │                                                │   │
+│  > Pesquisa 2  │   │                                                │   │
+│                │   │                                                │   │
+│  [Executar]    │   │                                                │   │
+│  [Excluir]     │   │                                                │   │
+│                │   └────────────────────────────────────────────────┘   │
+│                │   [Exportar Word]  [Zipar Selecionados]  [Excluir]     │
+├────────────────┴────────────────────────────────────────────────────────┤
+│  Status: 3 indexações | 1.247 arquivos | Última busca: 0.12s            │
+└─────────────────────────────────────────────────────────────────────────┘
+```
+
+## Comandos de Desenvolvimento
 
 ```bash
-# From source
+# Setup
+python -m venv venv
+venv\Scripts\activate
+pip install -r requirements.txt
+
+# Executar GUI
 python gui.py
 
-# Or use the standalone executable
-dist/IndexadorPedidos.exe
+# Executar com banco específico
+python gui.py --db caminho/banco.db
 ```
 
-### CLI
-
-```bash
-# Index a folder
-python cli.py indexar <folder_path> [--db <db_path>]
-
-# List all indexations
-python cli.py listar [--db <db_path>]
-
-# Search indexed content
-python cli.py buscar <term> [--indexacao <id>] [--limite <n>] [--db <db_path>]
-
-# Show statistics
-python cli.py estatisticas [--db <db_path>]
-
-# Delete an indexation
-python cli.py deletar <indexacao_id> [--db <db_path>]
-```
-
-### Search Query Syntax
-
-```bash
-# Multiple terms with OR
-python cli.py buscar "LONA OR TARPAULIN"
-
-# All terms required (AND)
-python cli.py buscar "LONA AND PRETA"
-
-# Exact phrase
-python cli.py buscar '"LONA PRETA 8X10"'
-
-# Exclude terms
-python cli.py buscar "LONA NOT ORCAMENTO"
-
-# Grouped conditions
-python cli.py buscar "(LONA OR TARP) AND RURAL"
-```
-
-## Architecture
-
-### Layered Design
-
-```
-Layer 4: Interface (GUI PyQt6 + CLI)
-    ↓
-Layer 3: Analysis & Intelligence (AI - future, using Anthropic Claude)
-    ↓
-Layer 2: Search & Query (SQLite FTS5 + QueryParser)
-    ↓
-Layer 1: Indexing & Storage (File scanning, extraction, SQLite)
-```
-
-### GUI Components
-
-```
-MainWindow (main_window.py)
-├── IndexacaoPanel (widgets/indexacao_panel.py)
-│   ├── Indexation list with context menu
-│   └── Saved searches list with execution counter
-├── BuscaWidget (widgets/busca_widget.py)
-│   ├── Search text field
-│   ├── Search/Builder/Save buttons
-│   └── Filter indicator
-└── ResultadosList (widgets/resultados_list.py)
-    ├── ResultadoItem cards
-    ├── Open/Details buttons
-    └── CSV export functionality
-```
-
-### Dialog Components
-
-- **NovaIndexacaoDialog**: Folder selection + progress bar with QThread
-- **SalvarPesquisaDialog**: Name + description for saving searches
-- **QueryBuilderDialog**: Visual AND/OR/NOT query construction
-- **DetalhesArquivoDialog**: Full file info + Open File/Folder buttons
-
-### Key Design Patterns
-
-1. **Factory Pattern** (`ExtractorFactory`)
-   - Routes files to appropriate extractor based on extension
-   - Located in `src/indexer/extractors/extractor_factory.py`
-
-2. **Strategy Pattern** (`BaseExtractor` + implementations)
-   - Different extraction strategies per file type
-   - PDF, XLSX, TXT extractors
-
-3. **Repository Pattern** (`PesquisaRepository`)
-   - CRUD operations for saved searches
-   - Located in `src/database/pesquisa_repository.py`
-
-4. **Signal/Slot Pattern** (PyQt6)
-   - Inter-component communication in GUI
-   - Example: `busca_executada` signal from BuscaWidget
-
-### Data Flow
-
-**Indexing:**
-```
-Filesystem → FileScanner → Indexador → ExtractorFactory → Extractor
-    ↓
-Database Models (Arquivo, Indexacao) → SQLite
-    ↓
-FullTextSearch → FTS5 Index
-```
-
-**Searching (GUI):**
-```
-User Input → BuscaWidget → FullTextSearch.buscar()
-    ↓
-FTS5 Query → Results with snippets
-    ↓
-ResultadosList.exibir_resultados() → ResultadoItem cards
-```
-
-**Query Builder:**
-```
-Visual UI → QueryBuilderDialog → criterios dict
-    ↓
-QueryParser.to_text() → FTS5 query string
-    ↓
-BuscaWidget.campo_busca → Execute search
-```
-
-### Database Models
-
-Located in `src/database/models.py`:
-
-- **Indexacao**: Snapshot of an indexation session
-  - id, pasta_raiz, data_criacao, total_arquivos, status
-
-- **Arquivo**: File metadata and extracted content
-  - caminho_completo, nome_arquivo, hierarquia_pastas, conteudo_texto, hash_conteudo
-
-- **Pesquisa**: Saved searches (implemented)
-  - id, nome, descricao, criterios_json, query_texto
-  - indexacao_id (optional filter), vezes_executada, ultima_execucao
-
-- **Metadado**: Structured metadata for future AI extraction
-- **Relatorio**: AI-generated reports (future)
-
-### Supported File Types
-
-**Full text extraction:**
-- PDF: `.pdf` (pdfplumber with PyPDF2 fallback)
-- Excel: `.xlsx`, `.xlsm`, `.xls` (openpyxl/pandas)
-- Text: `.txt`, `.log`, `.csv`, `.tsv`, `.md`
-- Structured: `.json`, `.xml`, `.html`
-
-**Cataloging only (no text extraction):**
-- Images: `.jpg`, `.jpeg`, `.png`, `.gif`, `.bmp`, `.tiff`, `.webp`, `.svg`
-
-## Key Implementation Details
-
-### GUI Entry Point (gui.py)
-
-The `gui.py` file is PyInstaller-compatible:
-- Uses `sys.frozen` to detect executable mode
-- Resolves database path relative to executable location
-- Creates `data/` directory automatically
-
-```python
-def get_app_dir():
-    if getattr(sys, 'frozen', False):
-        return os.path.dirname(sys.executable)
-    return os.path.dirname(os.path.abspath(__file__))
-```
-
-### Query Parser (src/search/query_parser.py)
-
-Bidirectional conversion between text and JSON:
-
-```python
-parser = QueryParser()
-
-# Text to JSON
-criterios = parser.parse("LONA AND PRETA NOT ORCAMENTO")
-# {'type': 'AND', 'children': [...]}
-
-# JSON to Text
-text = parser.to_text(criterios)
-# "LONA AND PRETA NOT ORCAMENTO"
-```
-
-Supports:
-- AND, OR, NOT operators (also Portuguese: E, OU, NAO)
-- Parentheses grouping
-- Quoted phrases
-- Nested conditions
-
-### Saved Searches (src/database/pesquisa_repository.py)
-
-```python
-repo = PesquisaRepository('data/indexador.db')
-
-# Save
-repo.salvar(nome='Lonas', query_texto='LONA AND PRETA', criterios_json={...})
-
-# List all
-pesquisas = repo.listar()
-
-# Execute and track usage
-repo.registrar_execucao(pesquisa_id)
-```
-
-### CSV Export (ResultadosList.exportar_csv)
-
-Exports current results with:
-- Columns: Nome, Caminho, Pasta, Tipo, Snippet, Rank
-- UTF-8 BOM encoding for Excel compatibility
-- Semicolon delimiter (Brazilian Excel default)
-- Footer with query and export timestamp
-
-### Keyboard Shortcuts (MainWindow._setup_shortcuts)
-
-| Shortcut | Action |
-|----------|--------|
-| Ctrl+N | New indexation |
-| Ctrl+F / F3 | Focus search |
-| F5 | Re-execute search |
-| Escape | Clear search |
-| Ctrl+S | Save search |
-| Ctrl+B | Query builder |
-| Ctrl+E | Export CSV |
-| Ctrl+Q | Quit |
-
-## Building the Executable
-
-```bash
-# Install PyInstaller
-pip install pyinstaller
-
-# Build standalone executable
-pyinstaller --onefile --windowed --name "IndexadorPedidos" gui.py
-
-# Output: dist/IndexadorPedidos.exe (~43MB)
-```
-
-The executable:
-- Is fully standalone (no Python required)
-- Creates `data/` folder in same directory
-- Works from any location
-
-## Technology Stack
-
-**GUI:**
-- PyQt6 6.4+ (desktop framework)
-
-**Core:**
-- Python 3.8+
-- SQLAlchemy 2.0+ (ORM)
-- SQLite 3.x with FTS5 (database + full-text search)
-
-**Extractors:**
-- pdfplumber, PyPDF2 (PDF)
-- openpyxl, pandas (Excel)
-- lxml (XML/HTML)
-
-**CLI:**
-- click (CLI framework)
-- rich (terminal formatting)
-- tabulate (table output)
-- tqdm (progress bars)
-
-**Build:**
-- PyInstaller (executable generation)
-
-## Important Architectural Principles
-
-When working on this codebase:
-
-1. **Non-Destructive Operations**: NEVER modify, move, or rename source files. All operations must be read-only on originals.
-
-2. **Reversibility**: Every operation must be reversible. Delete functions should cleanly remove all related data.
-
-3. **Evidence Model**: Files contain evidence of orders, not absolute truth. One file can relate to multiple orders; multiple files can relate to one order.
-
-4. **Layer Separation**: Respect the 4-layer architecture. Don't mix indexing logic with search logic or UI concerns.
-
-5. **Local-First**: Avoid external dependencies unless explicitly required (AI phase). All data stays local.
-
-6. **Transparency**: Always provide context for why results were found (snippets, hierarchies, ranks).
-
-7. **Extensibility**: Use Factory and Strategy patterns when adding new extractors or search engines.
-
-## Future Roadmap
-
-**Implemented (MVP):**
-- [x] Full-text indexing (PDF, Excel, TXT)
-- [x] FTS5 search with operators
-- [x] CLI interface
-- [x] GUI Desktop (PyQt6)
-- [x] Saved searches
-- [x] Visual query builder
-- [x] CSV export
-- [x] Standalone executable
-
-**Phase 2 (AI Integration):**
-- [ ] Anthropic Claude API integration
-- [ ] Intelligent quotation analysis
-- [ ] Automatic extraction: dates, amounts, products, suppliers
-- [ ] Structured report generation
-
-**Phase 3 (Refinements):**
-- [ ] OCR for scanned PDFs
-- [ ] DOCX/ODT support
-- [ ] Duplicate detection
-- [ ] Tagging system
+## Tipos de Arquivo Suportados
+
+| Extensão | Extrator | Observações |
+|----------|----------|-------------|
+| .pdf | pdfplumber + PyPDF2 | Fallback automático |
+| .xlsx, .xls | openpyxl + pandas | Todas as células |
+| .docx | python-docx | Parágrafos e tabelas |
+| .txt, .log, .csv | Nativo | Múltiplos encodings |
+| .xml, .html | lxml | Texto extraído |
+
+## Princípios de Implementação
+
+1. **Indexação é read-only**: Nunca modificar arquivos originais durante indexação
+2. **Cache agressivo**: Hash SHA256 para evitar reprocessamento
+3. **Resync incremental**: Apenas processar diferenças
+4. **IA sob demanda**: Chamada apenas quando usuário executa busca
+5. **Gestão pós-busca**: Ações destrutivas (excluir/zipar) são features separadas, após análise
+6. **Falha graceful**: Erros em arquivos individuais não interrompem processamento
+7. **Feedback visual**: Progress bars e status em todas operações longas
+
+## Informações do Aplicativo
+
+- **Desenvolvedor**: Eduardo Pinheiro
+- **Contato**: https://meubio.site/eduardopinheiro
+- **Versão**: 2.0
+
+---
+Documento atualizado em: Janeiro 2025

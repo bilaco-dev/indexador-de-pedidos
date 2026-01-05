@@ -1,368 +1,119 @@
 # Primeiros Passos
 
-## Tutorial Rápido (5 minutos)
+Este guia vai te ajudar a usar o Indexador de Pedidos pela primeira vez.
 
-Este guia vai te ensinar a usar o sistema em 5 minutos.
+---
 
-### 1. Preparar Dados de Teste
-
-Crie uma pasta de teste com alguns arquivos:
+## 1. Abra o aplicativo
 
 ```bash
-mkdir test_data
-cd test_data
+python gui.py
 ```
 
-Crie alguns arquivos de exemplo:
+A janela principal abrirá maximizada.
 
-**arquivo1.txt:**
-```
-ORÇAMENTO - Janeiro 2024
-Produto: LONA PRETA 8X10
-Cliente: Rural Makro
-Valor: R$ 450,00
-Data: 15/01/2024
-```
+---
 
-**arquivo2.txt:**
-```
-COTAÇÃO
-Produto: TARPAULIN BLACK 10X12
-Fornecedor: ABC Indústria
-Preço: USD 120
-```
+## 2. Crie sua primeira indexação
 
-**arquivo3.txt:**
-```
-NOTA FISCAL
-Pedido: PED-2024-001
-LONA PRETA 8X10
-Quantidade: 50 unidades
-Total: R$ 22.500,00
-```
+1. No painel esquerdo, clique em **[+ Nova]**
+2. Selecione uma pasta que contenha seus documentos (PDFs, planilhas, etc.)
+3. Aguarde a indexação completar (barra de progresso)
 
-```bash
-cd ..  # Voltar para pasta do projeto
-```
+**Dica:** Comece com uma pasta pequena (100-500 arquivos) para testar.
 
-### 2. Sua Primeira Indexação
+---
 
-```bash
-python cli.py indexar test_data
-```
+## 3. Faça sua primeira busca
 
-**Saída esperada:**
-```
-Iniciando indexação de: test_data
+### Defina os termos positivos
 
-[████████████████████] 100%
-
-✓ Indexação concluída!
-ID da indexação: 1
-Total de arquivos indexados: 3
-```
-
-**O que aconteceu?**
-- Sistema varreu recursivamente `test_data/`
-- Extraiu texto de todos arquivos
-- Salvou no banco `data/indexador.db`
-- Criou índice FTS5 para busca rápida
-
-### 3. Sua Primeira Busca
-
-```bash
-python cli.py buscar "LONA PRETA"
-```
-
-**Saída esperada:**
-```
-Buscando: 'LONA PRETA'
-
-Encontrados 2 resultados:
-
-1. arquivo1.txt
-   Caminho: /caminho/completo/test_data/arquivo1.txt
-   Pasta: /caminho/completo/test_data
-   Trecho: ...Produto: LONA PRETA 8X10...
-
-2. arquivo3.txt
-   Caminho: /caminho/completo/test_data/arquivo3.txt
-   Pasta: /caminho/completo/test_data
-   Trecho: ...LONA PRETA 8X10...
-```
-
-**Funcionou!** O sistema encontrou os 2 arquivos que mencionam "LONA PRETA".
-
-### 4. Ver Suas Indexações
-
-```bash
-python cli.py listar
-```
-
-**Saída:**
-```
-┏━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━━━┳━━━━━━━━━━┳━━━━━━━━━━┓
-┃ ID ┃ Pasta Raiz     ┃ Data Criação   ┃ Arquivos ┃ Status   ┃
-┡━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━━━╇━━━━━━━━━━╇━━━━━━━━━━┩
-│ 1  │ test_data      │ 05/01/26 14:30 │ 3        │ concluida│
-└────┴────────────────┴────────────────┴──────────┴──────────┘
-```
-
-### 5. Estatísticas
-
-```bash
-python cli.py estatisticas
-```
-
-**Saída:**
-```
-┏━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━┓
-┃ Métrica                       ┃ Valor ┃
-┡━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━┩
-│ Total de Indexações           │ 1     │
-│ Total de Arquivos             │ 3     │
-│ Arquivos Extraídos            │ 3     │
-│ Taxa de Sucesso               │ 100%  │
-│ Documentos no FTS             │ 3     │
-└───────────────────────────────┴───────┘
-```
-
-**🎉 Parabéns!** Você completou o básico.
-
-## Caso de Uso Real
-
-Agora vamos usar com dados reais.
-
-### Cenário
-
-Você tem uma pasta com pedidos históricos:
-```
-/empresa/documentos/pedidos_2024/
-  ├── Janeiro/
-  │   ├── Fornecedor_A/
-  │   │   ├── orcamento_001.pdf
-  │   │   └── cotacao_002.xlsx
-  │   └── Fornecedor_B/
-  │       └── proposta.pdf
-  ├── Fevereiro/
-  │   └── ...
-  └── Marco/
-      └── ...
-```
-
-### Passo 1: Indexar Tudo
-
-```bash
-python cli.py indexar /empresa/documentos/pedidos_2024
-```
-
-Aguarde... pode demorar alguns minutos dependendo do volume.
+No campo "Termos que DEVEM estar presentes", digite palavras-chave separadas por vírgula:
 
 ```
-Iniciando indexação de: /empresa/documentos/pedidos_2024
-
-Processando: orcamento_001.pdf
-[████████████░░░░░░░░] 65% - Processando: proposta.pdf
-
-...
-
-✓ Indexação concluída!
-ID da indexação: 2
-Total de arquivos indexados: 1.234
+LONA, TARPAULIN
 ```
 
-### Passo 2: Buscar Produto Específico
+### Defina os termos negativos (opcional)
 
-```bash
-python cli.py buscar "LONA PRETA 8X10"
-```
-
-Muito rápido (< 1 segundo):
+No campo "Termos que NÃO DEVEM estar presentes":
 
 ```
-Encontrados 47 resultados:
-
-1. orcamento_fornecedor_a.pdf
-   Caminho: /empresa/.../Janeiro/Fornecedor_A/orcamento_fornecedor_a.pdf
-   Trecho: ...LONA PRETA 8X10 - Qtd: 50 - Valor: R$ 450,00...
-
-2. cotacao_rural_makro.xlsx
-   ...
-
-[mostrando 50 primeiros resultados]
+ORÇAMENTO
 ```
 
-### Passo 3: Refinar Busca
+### Escolha o tipo de busca
 
-Muitos resultados? Refine:
+- **Simples**: Só arquivos que contêm os termos
+- **Profunda**: Inclui outros arquivos nas mesmas pastas
 
-```bash
-# Apenas Janeiro
-python cli.py buscar "LONA PRETA" | grep "Janeiro"
+### Execute
 
-# Excluir orçamentos (não aprovados)
-python cli.py buscar "LONA PRETA NOT orçamento"
+Clique em **[🔍 Buscar]**
 
-# Apenas Fornecedor A
-python cli.py buscar "LONA PRETA" | grep "Fornecedor_A"
-```
+---
 
-**Ou use operadores FTS5:**
+## 4. Veja os resultados
 
-```bash
-# Busca com AND
-python cli.py buscar "LONA AND PRETA AND 8X10"
+### Aba "Relatório"
 
-# Busca com OR
-python cli.py buscar "LONA OR TARPAULIN"
+A IA analisa os arquivos e apresenta:
 
-# Frase exata
-python cli.py buscar '"LONA PRETA 8X10"'
-```
+- Pedidos identificados (ordenados por data)
+- Itens que você buscou (destacados)
+- Outros itens do mesmo pedido
+- Valores e totais
 
-### Passo 4: Reindexar Quando Houver Mudanças
+### Aba "Arquivos"
 
-Um mês depois, novos arquivos foram adicionados:
+Estrutura de pastas onde os arquivos foram encontrados:
 
-```bash
-python cli.py indexar /empresa/documentos/pedidos_2024
-```
+- Clique no nome para abrir o arquivo
+- Use checkboxes para selecionar múltiplos
+- Botões para zipar ou excluir
 
-Isso cria uma NOVA indexação (não apaga a antiga):
+---
 
-```bash
-python cli.py listar
-```
+## 5. Salve sua pesquisa
 
-```
-┏━━━━┳━━━━━━━━━━━━━━━━━━━━━━━━━━━━━┳━━━━━━━━━━━━━━┳━━━━━━━━━━┓
-┃ ID ┃ Pasta Raiz                   ┃ Data         ┃ Arquivos ┃
-┡━━━━╇━━━━━━━━━━━━━━━━━━━━━━━━━━━━━╇━━━━━━━━━━━━━━╇━━━━━━━━━━┩
-│ 2  │ /empresa/.../pedidos_2024    │ 05/01/26 ... │ 1234     │ ← antiga
-│ 3  │ /empresa/.../pedidos_2024    │ 05/02/26 ... │ 1456     │ ← nova
-└────┴──────────────────────────────┴──────────────┴──────────┘
-```
+Se quiser reutilizar esses critérios:
 
-**Diferença:** 1456 - 1234 = 222 arquivos novos!
+1. Clique em **[💾 Salvar Pesquisa]**
+2. Dê um nome descritivo
+3. A pesquisa aparecerá no painel esquerdo
 
-### Passo 5: Buscar em Indexação Específica
+Para executar novamente, basta clicar na pesquisa salva.
 
-```bash
-# Buscar apenas na indexação mais recente
-python cli.py buscar "LONA PRETA" --indexacao 3
+---
 
-# Ou na antiga (para comparar)
-python cli.py buscar "LONA PRETA" --indexacao 2
-```
+## 6. Exporte o relatório
 
-## Uso Programático (Python)
+Clique em **[📄 Exportar Word]** para gerar um documento .docx formatado.
 
-Se preferir usar via código Python:
+---
 
-```python
-from src.indexer.indexer import Indexador
-from src.database.fts_search import FullTextSearch
+## Exemplo Prático
 
-# 1. Indexar
-indexador = Indexador()
+**Cenário:** Você quer encontrar todos os pedidos de lonas do cliente "RURAL MAKRO" em 2020.
 
-def progresso(atual, total, arquivo):
-    print(f"{atual}/{total}: {arquivo}")
+1. **Indexe** a pasta `C:\Pedidos\2020`
 
-indexacao_id = indexador.criar_indexacao(
-    '/empresa/documentos/pedidos_2024',
-    callback_progresso=progresso
-)
+2. **Pesquise** com:
+   - Positivos: `LONA, RURAL MAKRO`
+   - Negativos: `CANCELADO`
+   - Tipo: Profunda
 
-print(f"Indexação criada: {indexacao_id}")
+3. **Resultado:** O sistema encontra proformas, packing lists, fotos, tudo agrupado por pedido.
 
-# 2. Buscar
-fts = FullTextSearch()
-resultados = fts.buscar("LONA PRETA", limit=50)
+4. **Exporte** para Word e envie por email.
 
-for r in resultados:
-    print(f"\n{r['nome']}")
-    print(f"  Caminho: {r['caminho']}")
-    print(f"  Trecho: {r['snippet']}")
-
-# 3. Estatísticas
-stats = indexador.obter_estatisticas()
-print(f"\nTotal indexado: {stats['total_arquivos']} arquivos")
-```
-
-## Boas Práticas
-
-### 1. Nomenclatura de Pastas
-
-Para melhores resultados, organize pastas de forma lógica:
-
-**Bom:**
-```
-/documentos/
-  ├── 2024/
-  │   ├── Janeiro/
-  │   │   ├── Fornecedor_A/
-  │   │   └── Fornecedor_B/
-  │   └── Fevereiro/
-```
-
-**Por quê?** A hierarquia é capturada e pode ser usada na busca.
-
-### 2. Indexações Periódicas
-
-Recomendação:
-- **Diária:** Se muitos arquivos novos diariamente
-- **Semanal:** Para volume moderado
-- **Mensal:** Para volume baixo
-
-```bash
-# Exemplo: script de backup semanal
-#!/bin/bash
-python cli.py indexar /empresa/documentos
-# Manter últimas 4 indexações, deletar antigas
-```
-
-### 3. Backup do Banco
-
-```bash
-# Backup simples
-cp data/indexador.db backup/indexador_$(date +%Y%m%d).db
-
-# Ou comprimir
-tar -czf backup/indexador_$(date +%Y%m%d).tar.gz data/
-```
-
-### 4. Limpeza de Indexações Antigas
-
-```bash
-# Listar
-python cli.py listar
-
-# Deletar antigas (manter últimas 3)
-python cli.py deletar 1
-python cli.py deletar 2
-```
-
-## Perguntas Frequentes
-
-**P: Posso indexar múltiplas pastas?**
-R: Sim! Crie uma indexação para cada pasta. Depois busque em todas.
-
-**P: O sistema altera meus arquivos originais?**
-R: NÃO. Apenas lê. Nunca modifica ou move.
-
-**P: E se eu deletar um arquivo da pasta original?**
-R: A indexação antiga ainda vai mostrar. Crie nova indexação para atualizar.
-
-**P: Quanto espaço o banco ocupa?**
-R: ~10-20% do tamanho total dos arquivos indexados (aproximado).
-
-**P: Posso buscar em arquivos PDF escaneados (imagens)?**
-R: Não na versão atual. OCR está planejado para versão futura.
+---
 
 ## Próximos Passos
 
-- [Guia Completo do CLI](03-cli.md) - Todos os comandos detalhados
-- [Buscas Avançadas](05-buscas-avancadas.md) - Operadores e filtros
-- [Casos de Uso](../exemplos/01-casos-de-uso.md) - Exemplos reais
-- [API Python](04-api-python.md) - Uso programático avançado
+- [Manual do Usuário](03-manual-usuario.md) - Guia completo de todas as funcionalidades
+- [Fluxo de Trabalho](../conceitos/03-fluxo-de-trabalho.md) - Entenda como o sistema funciona
+
+---
+
+Versão 2.0 - Janeiro 2025
